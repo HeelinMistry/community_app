@@ -38,7 +38,12 @@ public enum PendingType: String {
 @MainActor
 public class NavigationRouter: ObservableObject {
     // For Stack Navigation
-    @Published public var path = NavigationPath()
+    @Published public var path = NavigationPath() {
+        didSet {
+            pathCount = path.count
+        }
+    }
+    @Published public private(set) var pathCount: Int = 0
     
     // For Sheets and Modals
     @Published public var sheet: SheetDestination?
@@ -58,6 +63,23 @@ public class NavigationRouter: ObservableObject {
     
     public func present(sheet: SheetDestination) {
         self.sheet = sheet
+    }
+    
+    public func pop() {
+        guard !path.isEmpty else { return }
+        path.removeLast()
+    }
+    
+    public func pop(count: Int) {
+        guard count > 0 else { return }
+        let stepsToPop = min(count, path.count)
+        guard stepsToPop > 0 else { return }
+        path.removeLast(stepsToPop)
+    }
+    
+    public func popToRoot() {
+        guard !path.isEmpty else { return }
+        path.removeLast(path.count)
     }
     
     public func alert(title: String, message: String) {

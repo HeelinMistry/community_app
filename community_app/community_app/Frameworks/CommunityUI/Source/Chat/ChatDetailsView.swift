@@ -49,6 +49,19 @@ public struct ChatDetailsView<T: ChatDetailsViewModelProtocol & ObservableObject
         }
         .navigationTitle("Chat Details")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    cleanupBeforeLeaving()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text("Back")
+                    }
+                }
+            }
+        }
         .onAppear {
             viewModel.getHistory()
         }
@@ -103,6 +116,11 @@ public struct ChatDetailsView<T: ChatDetailsViewModelProtocol & ObservableObject
             .padding()
             .background(Color(.systemBackground))
         }
+    }
+    
+    private func cleanupBeforeLeaving() {
+        viewModel.disconnect()   
+        router.pop()
     }
 }
 

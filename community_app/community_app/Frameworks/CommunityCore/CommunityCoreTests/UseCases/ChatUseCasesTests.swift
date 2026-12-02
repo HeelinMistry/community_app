@@ -133,15 +133,45 @@ final class ChatUseCasesTests: XCTestCase {
         }
     }
 
-    // MARK: - incomingMessages
+    // MARK: - disconnect()
 
-    func testIncomingMessages_ForwardsStreamFromRepository() async {
-        let message = ChatMessage(messageId: "m_1", content: "Streamed message")
+    func testDisconnect_WhenSuccessful_DisconnectsWebSocket() async throws {
+        await mockRepository.setDisconnectResult(.success(()))
+
+        try await sut.disconnect()
+
+        let disconnectCallCount = await mockRepository.disconnectCallCount
+        XCTAssertEqual(disconnectCallCount, 1)
+    }
+
+    func testDisconnect_WhenRepositoryThrowsError_ThrowsSameError() async {
+        let expectedError = NSError(domain: "SocketError", code: 502, userInfo: nil)
+        await mockRepository.setDisconnectResult(.failure(expectedError))
+
+        do {
+            try await sut.disconnect()
+            XCTFail("Expected error to be thrown, but it succeeded.")
+        } catch {
+            let nsError = error as NSError
+            XCTAssertEqual(nsError.domain, "SocketError")
+            XCTAssertEqual(nsError.code, 502)
+        }
+    }
+
+    // MARK: - incomingMessages & incomingMessagesStream()
+
+    func testIncomingMessagesStream_CreatesFreshStreamFromRepository() async {
+        let stream = await sut.incomingMessagesStream()
+        let message = ChatMessage(messageId: "m_2", content: "Reconnect message")
+
+        let streamCallCount = await mockRepository.makeIncomingMessagesStreamCallCount
+        XCTAssertEqual(streamCallCount, 1)
+
         await mockRepository.yieldIncomingMessage(message)
         await mockRepository.finishIncomingMessages()
 
         var received: [ChatMessage] = []
-        for await item in sut.incomingMessages {
+        for await item in stream {
             received.append(item)
         }
 

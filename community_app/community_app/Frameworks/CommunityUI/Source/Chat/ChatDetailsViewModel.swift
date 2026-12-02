@@ -50,12 +50,12 @@ public final class ChatDetailsViewModel: ChatDetailsViewModelProtocol {
         
         fetchTask = Task {
             do {
-                // 1. Establish connection via repository/use cases
+                // Create the stream before connecting so no early frames are missed
+                let stream = await useCases.chats.incomingMessagesStream()
                 try await useCases.chats.connect(request: .init(room_id))
-                
                 if !Task.isCancelled {
                     self.state = .success(messages)
-                    startListening()         
+                    startListening(to: stream)
                 }
             } catch {
                 if !Task.isCancelled {
@@ -65,14 +65,13 @@ public final class ChatDetailsViewModel: ChatDetailsViewModelProtocol {
         }
     }
     
-    private func startListening() {
+    private func startListening(to stream: AsyncStream<ChatMessage>) {
         listenTask?.cancel()
         listenTask = Task { [weak self] in
             guard let self = self else { return }
-            // Iterate over the AsyncStream provided by the repository
-            for await chatMsg in self.useCases.chats.incomingMessages {
+            for await chatMsg in stream {
                 if Task.isCancelled { break }
-                // Appends safely because the class is @MainActor isolated
+                print(chatMsg)
                 self.messages.append(chatMsg)
             }
         }
@@ -121,7 +120,17 @@ public final class ChatDetailsViewModel: ChatDetailsViewModelProtocol {
     
     public func disconnect() {
         fetchTask?.cancel()
+        fetchTask = nil
         listenTask?.cancel()
+        listenTask = nil
+        
+        Task {
+            do {
+                try await useCases.chats.disconnect()
+            } catch {
+                print("Failed to disconnect socket: \(error)")
+            }
+        }
     }
     
     static var isoDateFormatter: ISO8601DateFormatter {

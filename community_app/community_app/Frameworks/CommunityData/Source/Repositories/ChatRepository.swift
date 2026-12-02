@@ -13,17 +13,37 @@ public actor ChatRepository: ChatRepositoryProtocol {
     private let networkClient: CommunityNetworkClient
     private var webSocketTask: URLSessionWebSocketTask?
     private var messageContinuation: AsyncStream<ChatMessage>.Continuation?
-    
-    public nonisolated let incomingMessages: AsyncStream<ChatMessage>
+    private var activeStreamID: UUID?
     
     public init(networkClient: CommunityNetworkClient) {
         self.networkClient = networkClient
+    }
+    
+    deinit {
+        messageContinuation?.finish()
+    }
+    
+    public func makeIncomingMessagesStream() -> AsyncStream<ChatMessage> {
+        messageContinuation?.finish()
+        let streamID = UUID()
+        activeStreamID = streamID
         
-        var capturedContinuation: AsyncStream<ChatMessage>.Continuation?
-        self.incomingMessages = AsyncStream { continuation in
-            capturedContinuation = continuation
+        return AsyncStream<ChatMessage> { continuation in
+            self.messageContinuation = continuation
+            
+            continuation.onTermination = { @Sendable [weak self] _ in
+                Task { [weak self] in
+                    await self?.clearContinuationIfNeeded(id: streamID)
+                }
+            }
         }
-        self.messageContinuation = capturedContinuation
+    }
+
+    private func clearContinuationIfNeeded(id: UUID) {
+        if activeStreamID == id {
+            activeStreamID = nil
+            messageContinuation = nil
+        }
     }
     
     public func getChats() async throws -> Chats {
@@ -35,36 +55,46 @@ public actor ChatRepository: ChatRepositoryProtocol {
     }
     
     public func connectWebSocket(request: ChatDetailRequest) async throws {
-        webSocketTask?.cancel(with: .normalClosure, reason: nil)
-        webSocketTask = try await networkClient.connectWebSocket(for: CommunityEndpoint.chatDetail(request))
-        listenForMessages()
+        let oldTask = webSocketTask
+        webSocketTask = nil
+        oldTask?.cancel(with: .normalClosure, reason: nil)
+        
+        let newTask = try await networkClient.connectWebSocket(for: CommunityEndpoint.chatDetail(request))
+        self.webSocketTask = newTask
+        listenForMessages(for: newTask)
     }
     
-    public func disconnectWebSocket() {
-        webSocketTask?.cancel(with: .normalClosure, reason: nil)
+    public func disconnectWebSocket() async throws {
+        let task = webSocketTask
         webSocketTask = nil
+        messageContinuation?.finish()
+        messageContinuation = nil
+        task?.cancel(with: .normalClosure, reason: nil)
     }
     
     public func sendMessage(content: String) async throws {
         let payload: [String: String] = ["content": content]
         let data = try JSONSerialization.data(withJSONObject: payload)
         let jsonString = String(data: data, encoding: .utf8) ?? ""
-        
         try await webSocketTask?.send(.string(jsonString))
     }
     
-    private func listenForMessages() {
-        guard let task = webSocketTask else { return }
-        
+    private func listenForMessages(for task: URLSessionWebSocketTask) {
         task.receive { [weak self] result in
             Task { [weak self] in
                 guard let self else { return }
-                await self.handleReceiveResult(result)
+                await self.handleReceiveResult(result, from: task)
             }
         }
     }
     
-    private func handleReceiveResult(_ result: Result<URLSessionWebSocketTask.Message, Error>) {
+    private func handleReceiveResult(
+        _ result: Result<URLSessionWebSocketTask.Message, Error>,
+        from task: URLSessionWebSocketTask
+    ) {
+        // Ignore callbacks from replaced or disconnected sockets
+        guard task === webSocketTask else { return }
+        
         switch result {
         case .success(let message):
             switch message {
@@ -80,7 +110,7 @@ public actor ChatRepository: ChatRepositoryProtocol {
             @unknown default:
                 break
             }
-            listenForMessages()
+            listenForMessages(for: task)
             
         case .failure(let error):
             print("WebSocket receive error: \(error.localizedDescription)")

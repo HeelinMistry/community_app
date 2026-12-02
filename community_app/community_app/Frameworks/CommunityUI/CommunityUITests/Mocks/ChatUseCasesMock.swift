@@ -80,4 +80,36 @@ final class ChatUseCasesMock: ChatUseCaseProtocol, @unchecked Sendable {
             }
         }
     }
+    
+    // MARK: - Disconnect
+    var disconnectResult: Result<Void, Error>? = .success(())
+    var disconnectCallCount = 0
+    
+    func disconnect() async throws {
+        disconnectCallCount += 1
+        messageContinuation.finish()
+        
+        if let result = disconnectResult {
+            switch result {
+            case .success: return
+            case .failure(let error): throw error
+            }
+        }
+    }
+    
+    // MARK: - Incoming Messages Stream Factory
+    var incomingMessagesStreamCallCount = 0
+    
+    func incomingMessagesStream() async -> AsyncStream<ChatMessage> {
+        incomingMessagesStreamCallCount += 1
+        messageContinuation.finish()
+        
+        var continuation: AsyncStream<ChatMessage>.Continuation!
+        let stream = AsyncStream<ChatMessage> { cont in
+            continuation = cont
+        }
+        self.messageContinuation = continuation
+        self.incomingMessages = stream
+        return stream
+    }
 }

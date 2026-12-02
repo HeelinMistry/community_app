@@ -9,10 +9,6 @@ public final class ChatUseCases: ChatUseCaseProtocol {
     
     private let chat: any ChatRepositoryProtocol
     
-    public var incomingMessages: AsyncStream<ChatMessage> {
-        return chat.incomingMessages
-    }
-    
     public init(chat: any ChatRepositoryProtocol) {
         self.chat = chat
     }
@@ -43,6 +39,14 @@ public final class ChatUseCases: ChatUseCaseProtocol {
         }
     }
     
+    public func disconnect() async throws {
+        do {
+            return try await chat.disconnectWebSocket()
+        } catch {
+            throw error
+        }
+    }
+    
     public func send(content: String) async throws {
         do {
             return try await chat.sendMessage(content: content)
@@ -51,7 +55,7 @@ public final class ChatUseCases: ChatUseCaseProtocol {
         }
     }
     
-//    public func listenForMessages() {
-//        chat.listenForMessages()
-//    }
+    public func incomingMessagesStream() async -> AsyncStream<ChatMessage> {
+        return await chat.makeIncomingMessagesStream()
+    }
 }
