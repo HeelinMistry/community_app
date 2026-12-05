@@ -15,4 +15,5 @@ public protocol SupplierDetailsViewModelProtocol: StateDrivenViewModel where Dat
     func supplierDetail()
     func requestLocationAuthorization() async
     func showDirectionsOnMap()
+    func chat()
 }

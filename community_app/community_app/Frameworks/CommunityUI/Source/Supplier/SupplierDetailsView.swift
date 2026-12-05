@@ -132,6 +132,18 @@ private struct SupplierDetailsSuccessContentView<T: SupplierDetailsViewModelProt
                         .padding(.top, 4)
                 }
             }
+            
+            if !supplier.is_creator {
+                Button {
+                    viewModel.chat()
+                } label: {
+                    Label("Chat", systemImage: "message.circle.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .tint(Assets.theme.primaryAccent)
+            }
 
             // MARK: - Share Link
             ShareLink(item: viewModel.supplierURL, subject: Text("Check out this supplier: \(supplier.business_name)!")) {

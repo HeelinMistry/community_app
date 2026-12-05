@@ -106,4 +106,8 @@ public final class SupplierDetailsViewModel: SupplierDetailsViewModelProtocol {
         // Use the location service to open directions in Maps
         useCases.location.openDirections(to: destination, destinationName: supplier.business_name)
     }
+    
+    public func chat() {
+        router.navigate(to: .chatDetail(room_id: supplier_id))
+    }
 }

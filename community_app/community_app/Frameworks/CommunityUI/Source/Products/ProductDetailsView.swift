@@ -210,40 +210,51 @@ public struct ProductDetailsView<T: ProductDetailsViewModelProtocol>: View {
                         Divider()
                         
                         // MARK: - Action Buttons
-                        HStack {
-                            if product.is_creator {
-                                Button {
-                                    // Action to edit product (e.g., navigate to an edit screen)
-                                    print("Edit Product Tapped")
-                                } label: {
-                                    Label("Edit Product", systemImage: "pencil.circle.fill")
-                                        .frame(maxWidth: .infinity)
+                        VStack {
+                            HStack {
+                                if product.is_creator {
+                                    Button {
+                                        // Action to edit product (e.g., navigate to an edit screen)
+                                        print("Edit Product Tapped")
+                                    } label: {
+                                        Label("Edit Product", systemImage: "pencil.circle.fill")
+                                            .frame(maxWidth: .infinity)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.large)
+                                    .tint(Assets.theme.primaryAccent)
+                                } else {
+                                    Button {
+                                        viewModel.chat()
+                                    } label: {
+                                        Label("Chat", systemImage: "message.circle.fill")
+                                            .frame(maxWidth: .infinity)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.large)
+                                    .tint(Assets.theme.primaryAccent)
+                                    
+                                    Button {
+                                        router.sheet = .reviewProduct(product.id)
+                                    } label: {
+                                        Label("Review", systemImage: "pencil.circle.fill")
+                                            .frame(maxWidth: .infinity)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.large)
+                                    .tint(Assets.theme.primaryAccent)
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.large)
-                                .tint(Assets.theme.primaryAccent)
-                            } else {
-                                Button {
-                                    router.sheet = .reviewProduct(product.id)
-                                } label: {
-                                    Label("Review", systemImage: "pencil.circle.fill")
-                                        .frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.large)
-                                .tint(Assets.theme.primaryAccent)
                             }
-                            
-                            // Share product using its ID
-                            ShareLink(item: URL(string: "community-app://com.mistcreation.community-app/product/\(product.id)")!) {
-                                Label("Share", systemImage: "square.and.arrow.up")
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.large)
-                            .tint(Assets.theme.secondaryText)
+                            .padding(.top, 8)
                         }
-                        .padding(.top, 8)
+                        // Share product using its ID
+                        ShareLink(item: URL(string: "community-app://com.mistcreation.community-app/product/\(product.id)")!) {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                        .tint(Assets.theme.secondaryText)
                     }
                 case .error(let message):
                     Text("Error: \(message)")
