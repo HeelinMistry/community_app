@@ -50,15 +50,16 @@ public struct ChatFeedView<T: DashboardViewModelProtocol>: View {
                             .italic()
                     } else {
                         ForEach(viewModel.dashboardModel.chats, id: \.self) { chat in
-                            // Replace with your actual chat cell row view
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(chat.lastContent ?? "")
-                                    .font(.body)
-                            }
-                            .padding(.vertical, 4)
-                            .onTapGesture {
+                            Button {
                                 viewModel.chatTapped(roomID: chat.roomId)
+                            } label: {
+                                ChatFeedCell(
+                                    title: chat.title ?? "",
+                                    lastContent: chat.lastContent,
+                                    timestamp: chat.timestamp
+                                )
                             }
+                            .buttonStyle(.plain)
                         }
                     }
                 }

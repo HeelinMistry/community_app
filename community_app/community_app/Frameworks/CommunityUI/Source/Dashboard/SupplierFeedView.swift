@@ -69,6 +69,9 @@ public struct ServiceFeedView<T: DashboardViewModelProtocol>: View {
                     VStack(spacing: 16) {
                         ForEach(viewModel.dashboardModel.suppliers, id: \.id) { supplier in
                             SupplierFeedItemView(supplier: supplier)
+                                .onTapGesture {
+                                    viewModel.supplierTapped(supplierID: supplier.id)
+                                }
                         }
                         // Add a Spacer to push the list items to the top if they don't fill the available space.
                         Spacer()
