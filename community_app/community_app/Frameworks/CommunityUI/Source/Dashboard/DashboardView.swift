@@ -103,6 +103,10 @@ struct DashboardView<T: DashboardViewModelProtocol>: View {
             }
             .tag(MainTab.chat)
         }
+        .onAppear(perform: { 
+            viewModel.cleanRouting() 
+            backgroundList()
+        })
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {

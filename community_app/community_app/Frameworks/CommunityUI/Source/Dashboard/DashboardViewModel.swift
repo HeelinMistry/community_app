@@ -33,7 +33,11 @@ public protocol DashboardViewModelProtocol: StateDrivenViewModel where DataType 
     func createProductTapped()
     
     func productTapped(productID: String)
+    func supplierTapped(supplierID: String)
     func chatTapped(roomID: String)
+    
+    func cleanRouting()
+
 }
 
 @MainActor
@@ -240,8 +244,15 @@ public final class DashboardViewModel: DashboardViewModelProtocol {
         router.navigate(to: .productDetail(product_id: productID))
     }
 
+    public func supplierTapped(supplierID: String) {
+        router.navigate(to: .supplierDetail(supplier_id: supplierID))
+    }
+
     public func chatTapped(roomID: String) {
         router.navigate(to: .chatDetail(room_id: roomID))
     }
 
+    public func cleanRouting() {
+        router.popToRoot()
+    }
 }
