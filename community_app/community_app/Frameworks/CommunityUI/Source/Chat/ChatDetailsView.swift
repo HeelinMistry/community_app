@@ -82,6 +82,7 @@ public struct ChatDetailsView<T: ChatDetailsViewModelProtocol & ObservableObject
                     }
                     .padding()
                 }
+                .defaultScrollAnchor(.bottom)
                 .onChange(of: viewModel.messages.count) { 
                     if let lastId = viewModel.messages.last?.id {
                         withAnimation {

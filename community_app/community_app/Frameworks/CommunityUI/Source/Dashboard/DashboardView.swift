@@ -43,9 +43,9 @@ struct DashboardView<T: DashboardViewModelProtocol>: View {
     @State private var mapCameraPosition: MapCameraPosition = .automatic
     
     // Enum to manage top-level bottom bar tabs
-    private enum MainTab {
-        case dashboard
-        case chat
+    private enum MainTab: String {
+        case dashboard = "Dashboard"
+        case chat = "Chats"
     }
     
     public init(viewModel: T) {
@@ -103,6 +103,8 @@ struct DashboardView<T: DashboardViewModelProtocol>: View {
             }
             .tag(MainTab.chat)
         }
+        .navigationTitle(selectedTab.rawValue)
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: { 
             viewModel.cleanRouting() 
             backgroundList()
